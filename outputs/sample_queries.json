@@ -1,0 +1,74 @@
+[
+  {
+    "user_question": "How do I escalate a red account and what triggers the status?",
+    "system_answer": "Red accounts are escalated through the Customer Health workspace using the Red Account workflow, which alerts the sponsor, CSM lead, and exec channel while attaching the latest success plan. Accounts become red when renewal risk rises above 40%, blockers stay open for more than three sprints, or sponsors skip two consecutive QBRs. [chunk-27][chunk-28]",
+    "chunks_related": [
+      {
+        "chunk_id": "chunk-27",
+        "score": 0.9123,
+        "vector_score": 0.9051,
+        "lexical_score": 0.88,
+        "text": "27. How do I escalate a critical customer?\nUse the Red Account workflow inside Customer Health. It pings the sponsor, CSM lead, and exec channel while attaching the latest success plan.",
+        "startLine": 123,
+        "endLine": 126
+      },
+      {
+        "chunk_id": "chunk-28",
+        "score": 0.8877,
+        "vector_score": 0.8742,
+        "lexical_score": 0.84,
+        "text": "28. What metrics define a Red Account?\nAccounts become red if renewal risk exceeds 40%, open blockers exceed three sprints, or executive sponsors disengage for two consecutive QBRs.",
+        "startLine": 127,
+        "endLine": 130
+      }
+    ]
+  },
+  {
+    "user_question": "What are the Nexus security and PII controls?",
+    "system_answer": "Nexus maintains SOC 2 Type II, ISO 27001, and HIPAA certifications with AES-256 at rest and TLS 1.3 in transit. PII flows through the Guardian service, which tokenizes identifiers and enforces RBAC synced with Okta, Azure AD, and Google Workspace. [chunk-11][chunk-12]",
+    "chunks_related": [
+      {
+        "chunk_id": "chunk-11",
+        "score": 0.9035,
+        "vector_score": 0.8999,
+        "lexical_score": 0.79,
+        "text": "11. How secure is the platform?\nNexus maintains SOC 2 Type II, ISO 27001, and HIPAA attestations. Data is encrypted at rest with AES-256 and in transit with TLS 1.3.",
+        "startLine": 53,
+        "endLine": 56
+      },
+      {
+        "chunk_id": "chunk-12",
+        "score": 0.8741,
+        "vector_score": 0.861,
+        "lexical_score": 0.8,
+        "text": "12. How does Nexus handle PII?\nPII is tokenized via the Guardian microservice and masked in exports. Role-based access policies map to Okta, Azure AD, and Google Workspace.",
+        "startLine": 57,
+        "endLine": 60
+      }
+    ]
+  },
+  {
+    "user_question": "Which channels publish outage updates and uptime metrics?",
+    "system_answer": "Outage notices and degraded performance alerts are posted inside the Reliability Center module pinned to every agent workspace. Uptime is tracked across the API gateway, ingestion lag, and UI latency with live telemetry available on status.andela.com. [chunk-7][chunk-20]",
+    "chunks_related": [
+      {
+        "chunk_id": "chunk-7",
+        "score": 0.8611,
+        "vector_score": 0.8543,
+        "lexical_score": 0.71,
+        "text": "7. Where can I find outage notifications?\nOutages and degraded performance events live inside the Reliability Center module, which is pinned to the top of every agent workspace.",
+        "startLine": 31,
+        "endLine": 34
+      },
+      {
+        "chunk_id": "chunk-20",
+        "score": 0.8022,
+        "vector_score": 0.7894,
+        "lexical_score": 0.66,
+        "text": "20. How is uptime measured?\nUptime commitments track API gateway availability, ingestion lag, and UI latency. Real-time transparency is visible on status.andela.com.",
+        "startLine": 79,
+        "endLine": 82
+      }
+    ]
+  }
+]

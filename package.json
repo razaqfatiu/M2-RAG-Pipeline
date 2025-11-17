@@ -1,0 +1,32 @@
+{
+  "name": "m2-rag-pipeline",
+  "version": "1.0.0",
+  "description": "Mini RAG pipeline for FAQ support automation",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build:index": "tsx src/build_index.ts",
+    "query": "tsx src/query.ts",
+    "test": "vitest run",
+    "lint": "tsc --noEmit"
+  },
+  "keywords": [
+    "rag",
+    "faq",
+    "andela",
+    "openrouter"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "openai": "^6.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.9"
+  }
+}

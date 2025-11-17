@@ -1,0 +1,106 @@
+Andela Nexus Support FAQ
+
+1. What is Andela Nexus?
+Andela Nexus is the unified productivity suite that merges communication, project tracking, and knowledge management into a single secure workspace tailored for distributed teams.
+
+2. Who uses Andela Nexus?
+The platform serves global engineering teams across healthcare, fintech, education, and sustainability, helping them collaborate across time zones with built-in compliance.
+
+3. Which departments rely on Nexus?
+Customer support, product, engineering, legal, and revenue teams rely on Nexus to access the same source of truth for priorities, design reviews, and customer history.
+
+4. What problem does Nexus solve?
+It eliminates information silos by linking documentation, live conversations, tickets, and dashboards, allowing agents to trace every client decision in one view.
+
+5. How is the FAQ data sourced?
+All answers originate from internal runbooks, quarterly business reviews, and compliance-approved statements vetted by the Knowledge Ops group.
+
+6. How often is the knowledge base updated?
+Knowledge Ops refreshes approved responses every Monday and pushes emergency notices immediately via the critical alert rail on the home view.
+
+7. Where can I find outage notifications?
+Outages and degraded performance events live inside the Reliability Center module, which is pinned to the top of every agent workspace.
+
+8. What is the SLA for triaging incidents?
+Incidents are automatically triaged within two minutes using telemetry scoring and routed to the right squad with on-call escalation ladders.
+
+9. How does Nexus integrate with ticketing tools?
+Native bi-directional syncs exist for Zendesk, ServiceNow, Jira Service Management, and Freshdesk, keeping case metadata aligned without manual imports.
+
+10. Can customers access Nexus directly?
+External customers receive read-only shared spaces with expiration timers so they can follow progress without risking confidential objects.
+
+11. How secure is the platform?
+Nexus maintains SOC 2 Type II, ISO 27001, and HIPAA attestations. Data is encrypted at rest with AES-256 and in transit with TLS 1.3.
+
+12. How does Nexus handle PII?
+PII is tokenized via the Guardian microservice and masked in exports. Role-based access policies map to Okta, Azure AD, and Google Workspace.
+
+13. What analytics are provided?
+Dashboards highlight cycle time, release quality, agent efficiency, CSAT, sentiment drift, and compliance risk with drill-down to row-level data.
+
+14. Does Nexus support AI copilots?
+Yes, copilots summarize meetings, draft replies, surface risk tags, and cite originating docs. Admins can enforce grounding policies per workspace.
+
+15. What languages are supported?
+The UI ships in English, French, Spanish, German, and Brazilian Portuguese, with RTL support on the public roadmap for FY25.
+
+16. How are feature requests submitted?
+Agents submit feature briefs through the Ideas backlog template. Product Ops reviews weekly and shares accepted items in the Friday digest.
+
+17. What is the pricing model?
+Nexus bills annually per active seat with volume-based discounts over 500 seats and optional add-ons for Guardian and Analytics Pro.
+
+18. Is onboarding assisted?
+Customers receive a four-week onboarding path with a solution architect, change enablement kit, and office hours for integrations.
+
+19. Can I export workspace data?
+Yes, admins can export JSON or CSV snapshots with audit trails. Large exports stream to secure cloud storage with signed URLs.
+
+20. How is uptime measured?
+Uptime commitments track API gateway availability, ingestion lag, and UI latency. Real-time transparency is visible on status.andela.com.
+
+21. What training resources exist?
+The Learning Hub offers modular videos, role-specific labs, and certification exams with proctored retakes for specialists.
+
+22. How does search work inside Nexus?
+Search indexes structured metadata, wiki articles, audio transcripts, and task updates, ranking results by recency, team affinity, and permissions.
+
+23. What is the backup policy?
+Point-in-time recovery occurs every 15 minutes, with immutable backups stored across three regions and tested quarterly.
+
+24. Can Nexus work offline?
+Desktop clients support offline drafting for documents and ticket replies, syncing changes with conflict resolution when connectivity returns.
+
+25. How are integrations monitored?
+The Integration Health panel displays API errors, retry attempts, SLA impact, and recommended fixes with run-ready automation scripts.
+
+26. Does Nexus help with compliance audits?
+Yes, auditors receive scoped workspaces with evidence folders, workflow histories, asset owners, and linked controls from the compliance map.
+
+27. How do I escalate a critical customer?
+Use the Red Account workflow inside Customer Health. It pings the sponsor, CSM lead, and exec channel while attaching the latest success plan.
+
+28. What metrics define a Red Account?
+Accounts become red if renewal risk exceeds 40%, open blockers exceed three sprints, or executive sponsors disengage for two consecutive QBRs.
+
+29. How does Nexus support developers?
+Developers embed architecture diagrams, deploy previews, error budgets, and release notes directly into the workspace for cross-team awareness.
+
+30. What mobile apps exist?
+Native iOS and Android apps ship push notifications, offline briefs, and biometric login tied back to the corporate identity provider.
+
+31. How are automations configured?
+Automations use a visual builder with triggers from chat events, tickets, commits, metrics, or calendar milestones, chaining guardrails per step.
+
+32. Can I customize notifications?
+Yes, users can build layered notification policies that cascade from urgent-only to digest summaries with user quiet hours honored.
+
+33. How is data residency handled?
+Customers pick primary regions among US, EU, and APAC. Sensitive records never leave the selected region and edge caches scrub personally identifiable logs.
+
+34. What support tiers exist?
+Standard includes 24x5 chat, Premium adds 24x7 phone, and Elite bundles dedicated TAM coverage plus quarterly architecture reviews.
+
+35. Where do I request billing help?
+Billing inquiries route through the Revenue Desk channel with a guaranteed four-hour initial response and shared transcript for finance alignment.
