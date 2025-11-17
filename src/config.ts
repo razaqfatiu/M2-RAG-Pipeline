@@ -27,6 +27,18 @@ const toWeight = (value: string | undefined, fallback: number): number => {
   return parsed;
 };
 
+const parseProviders = (value: string | undefined): Array<'pinecone' | 'faiss'> => {
+  if (!value) {
+    return ['faiss', 'pinecone'];
+  }
+  const providers = value
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  const allowed = providers.filter((provider): provider is 'pinecone' | 'faiss' => provider === 'pinecone' || provider === 'faiss');
+  return allowed.length ? Array.from(new Set(allowed)) : ['faiss', 'pinecone'];
+};
+
 export const paths = {
   sourceDocument: path.join(rootDir, 'data/faq_document.txt'),
   indexFile: path.join(rootDir, 'data/index.json'),
@@ -62,6 +74,11 @@ export const pineconeConfig = {
   dimension: toOptionalNumber(process.env.PINECONE_DIMENSION),
 };
 
+export const vectorProviderConfig = {
+  providers: parseProviders(process.env.VECTOR_PROVIDERS),
+  faissIndexPath: process.env.FAISS_INDEX_PATH ?? path.join(rootDir, 'data/faiss.index.json'),
+};
+
 export const openRouterConfig = {
   apiKey: process.env.OPENROUTER_API_KEY ?? '',
   baseUrl: process.env.OPENROUTER_BASE_URL ?? 'https://openrouter.ai/api/v1',
@@ -74,6 +91,7 @@ export const openRouterConfig = {
 export const runConfig = {
   chunking: chunkingConfig,
   retrieval: retrievalConfig,
+  vectorProviders: vectorProviderConfig,
   pinecone: pineconeConfig,
   openRouter: openRouterConfig,
 };

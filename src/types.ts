@@ -31,6 +31,7 @@ export interface AnnRetrievalMatch {
     endLine?: number;
     source?: string;
   };
+  provider?: 'pinecone' | 'faiss';
 }
 
 export interface RetrievalResult {

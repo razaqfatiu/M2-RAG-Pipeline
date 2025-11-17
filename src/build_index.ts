@@ -4,7 +4,7 @@ import { chunkText } from './lib/chunking.js';
 import { embedTexts } from './lib/embedder.js';
 import { saveKnowledgeBase } from './lib/storage.js';
 import { chunkingConfig, openRouterConfig, paths } from './config.js';
-import { syncPineconeVectors } from './lib/pinecone.js';
+import { syncVectorProviders } from './lib/vectorProviders.js';
 import type { ChunkRecord, KnowledgeBaseFile } from './types.js';
 
 const main = async (): Promise<void> => {
@@ -62,14 +62,16 @@ const main = async (): Promise<void> => {
   console.log(`Knowledge base stored at ${paths.indexFile}`);
 
   try {
-    const syncedCount = await syncPineconeVectors(chunkRecords);
-    if (syncedCount > 0) {
-      console.log(`Synced ${syncedCount} vectors to Pinecone index.`);
+    const summaries = await syncVectorProviders(chunkRecords);
+    if (!summaries.length) {
+      console.log('Vector provider sync skipped (no providers configured).');
     } else {
-      console.log('Pinecone sync skipped (missing configuration).');
+      summaries.forEach((summary) => {
+        console.log(`Synced ${summary.count} vectors to ${summary.provider} provider.`);
+      });
     }
-  } catch (pineconeError) {
-    console.warn('Failed to sync Pinecone index:', pineconeError);
+  } catch (providerError) {
+    console.warn('Failed to sync vector providers:', providerError);
   }
 };
 

@@ -73,6 +73,7 @@ export const annSearch = async (queryEmbedding: number[], topK: number): Promise
       const payload: AnnRetrievalMatch = {
         id: match.id,
         score: match.score ?? 0,
+        provider: 'pinecone',
       };
       const metadata = match.metadata as AnnRetrievalMatch['metadata'] | undefined;
       if (metadata) {

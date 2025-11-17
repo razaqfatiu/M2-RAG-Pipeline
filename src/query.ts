@@ -6,7 +6,7 @@ import { generateAnswer } from './lib/generator.js';
 import { evaluateAnswer } from './lib/evaluator.js';
 import { paths, retrievalConfig } from './config.js';
 import type { RagResponse } from './types.js';
-import { annSearch } from './lib/pinecone.js';
+import { queryVectorProviders } from './lib/vectorProviders.js';
 
 interface CliOptions {
   question: string;
@@ -115,7 +115,7 @@ const main = async (): Promise<void> => {
   }
 
   const queryEmbedding = await embedSingleText(options.question);
-  const annMatches = await annSearch(queryEmbedding, options.topK);
+  const annMatches = await queryVectorProviders(queryEmbedding, options.topK);
   const matches = rankChunks({
     queryEmbedding,
     queryText: options.question,

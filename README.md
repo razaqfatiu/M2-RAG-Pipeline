@@ -10,7 +10,7 @@ Mini Retrieval-Augmented Generation (RAG) workflow that turns a plain-text FAQ d
 ## Setup
 1. `cp .env.example .env` and populate `OPENROUTER_API_KEY`. Update model names if you prefer different providers.
 2. `npm install`
-3. Provide Pinecone credentials (`PINECONE_API_KEY`, `PINECONE_INDEX`, `PINECONE_CLOUD`, `PINECONE_REGION`, optional namespace/dimension).
+3. Select vector providers via `VECTOR_PROVIDERS` (comma-separated `faiss`, `pinecone`). By default we favor the bundled FAISS-like local index (`data/faiss.index.json`) and treat Pinecone as the secondary option; supply Pinecone credentials only if you enable it.
 4. (Optional) tweak chunking/search knobs in `.env` (e.g., `CHUNK_SIZE`, `RAG_TOP_K`, `RAG_VECTOR_WEIGHT`, `RAG_ANN_WEIGHT`).
 
 ## Data Pipeline (`src/build_index.ts`)
@@ -19,7 +19,7 @@ Run `npm run build:index` to:
 - Chunk paragraphs with overlap into **≥30** segments
 - Generate embeddings via `openai` SDK with the OpenRouter base URL
 - Persist `data/index.json` containing chunk metadata + vectors
-- Sync embeddings + metadata to a Pinecone serverless index (created automatically if it does not exist)
+- Sync embeddings + metadata to every configured vector provider (FAISS stored locally by default, Pinecone serverless index auto-created on demand when included)
 
 Key design choices:
 - **Chunking**: paragraph-aware with character limits, overlap, and fallback sentence splitting to guarantee coverage and maintain semantic cohesion.
@@ -29,7 +29,7 @@ Key design choices:
 ## Query Pipeline (`src/query.ts`)
 Run `npm run query -- "What is the SLA for incidents?" [--top-k=5] [--evaluate]` to:
 1. Embed the user question
-2. Fetch ANN hits from Pinecone, compute exact local k-NN scores, and apply **hybrid retrieval** that blends ANN + k-NN vectors with TF-IDF lexical signals (`RAG_VECTOR_WEIGHT`, `RAG_ANN_WEIGHT`)
+2. Fetch ANN hits from the configured providers (FAISS local index first, optionally Pinecone), compute exact local k-NN scores, and apply **hybrid retrieval** that blends ANN + k-NN vectors with TF-IDF lexical signals (`RAG_VECTOR_WEIGHT`, `RAG_ANN_WEIGHT`)
 3. Build an LLM prompt with retrieved context
 4. Return JSON `{ user_question, system_answer, chunks_related, quality_score? }`
 
@@ -54,8 +54,9 @@ tests/              // Vitest documentation + sanity checks
 ```
 
 ## Technical Notes
-- **Dual-Channel Retrieval**: local cosine k-NN plus Pinecone ANN (cosine metric) merged with TF-IDF lexical overlap; knobs let you shift weight between vector vs lexical as well as ANN vs k-NN contributions.
-- **Vector Store**: embeddings + metadata are stored both in JSON (for reproducibility) and in Pinecone (for low-latency ANN queries). Index provisioning runs automatically during `npm run build:index`.
+- **Vector Providers**: configure Pinecone, the built-in FAISS-like local index, or both. `src/lib/vectorProviders.ts` keeps providers pluggable so you can extend to other stores without editing query/build logic.
+- **Hybrid Retrieval**: local cosine k-NN plus ANN hits from configured providers (cosine-rescaled for Pinecone + FAISS) merged with TF-IDF lexical overlap; knobs let you shift weight between vector vs lexical as well as ANN vs k-NN contributions.
+- **Storage Strategy**: embeddings + metadata are stored both in JSON (for reproducibility) and across the configured vector providers. Pinecone indices are provisioned automatically; FAISS mode stores vectors under `data/faiss.index.json`.
 - **Generation Prompt**: instructs the LLM to cite chunk ids so support teams can audit responses.
 - **Evaluator Agent**: optional scoring step (same or custom model) for automated QA feedback loops.
 

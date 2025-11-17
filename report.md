@@ -17,12 +17,12 @@ This project builds an end-to-end Retrieval-Augmented Generation (RAG) workflow 
 3. **Embedding Pipeline (`src/build_index.ts`)**
    - Reads FAQ, produces chunk metadata, generates embeddings via `openai` SDK pointing at OpenRouter (`src/lib/embedder.ts`).
    - Persists structured JSON (`KnowledgeBaseFile`) with metadata and vectors using `src/lib/storage.ts`.
-   - Automatically provisions a Pinecone serverless index (if missing) and upserts every vector + metadata row for ANN retrievals (`src/lib/pinecone.ts`, `src/services/pineconeClient.ts`).
+   - Syncs vectors to every configured provider via `src/lib/vectorProviders.ts`. Pinecone indices are auto-provisioned (`src/lib/pinecone.ts`, `src/services/pineconeClient.ts`), while the FAISS provider stores vectors locally (`src/lib/faissStore.ts`).
    - CLI command: `npm run build:index` (executed via `tsx`).
 
 4. **Hybrid Retrieval (`src/lib/vectorSearch.ts`)**
    - Tokenizes each chunk, builds TF-IDF-like lexical scores using the union of ANN + k-NN candidates.
-   - Computes cosine similarity locally (exact k-NN) and fuses it with Pinecone ANN scores using `RAG_ANN_WEIGHT`.
+   - Computes cosine similarity locally (exact k-NN) and fuses it with ANN scores from Pinecone and/or FAISS via `RAG_ANN_WEIGHT`.
    - Blends the combined vector score with lexical overlap using `RAG_VECTOR_WEIGHT`, emitting the full breakdown (lexical, ANN, k-NN) per chunk.
 
 5. **Query Pipeline (`src/query.ts`)**
@@ -34,19 +34,20 @@ This project builds an end-to-end Retrieval-Augmented Generation (RAG) workflow 
 
 6. **Sample Outputs & Tests**
    - `outputs/sample_queries.json` demonstrates structure with hybrid metadata.
-   - Vitest suite (`tests/test_core.ts`) checks chunk-count enforcement, runbook accuracy, and hybrid retrieval behavior.
+   - Vitest suite (`tests/test_core.ts`) checks chunk-count enforcement, runbook accuracy, hybrid retrieval behavior, and CLI parsing edge cases.
 
+## Key Technical Decisions & Justifications
 - **TypeScript + `tsx` runner**: Keeps the project framework-free yet strongly typed, ensuring easy inspection and rapid CLI use without bundlers.
 - **Paragraph chunking with overlap**: Balances semantic cohesion and context coverage; fallback splitting guarantees minimum chunk counts even with short docs (now expanded to 50 FAQ entries).
-- **Hybrid retrieval**: Combines semantic embeddings with TF-IDF plus a dual-vector strategy (exact k-NN + Pinecone ANN) to avoid single-technique blind spots; weights configurable per deployment.
-- **JSON + Pinecone storage**: JSON remains for reproducibility and offline analysis while Pinecone delivers low-latency ANN queries with automatic provisioning.
+- **Hybrid retrieval**: Combines semantic embeddings with TF-IDF plus a dual-vector strategy (exact k-NN + ANN hits from Pinecone and/or FAISS) to avoid single-technique blind spots; weights configurable per deployment.
+- **JSON + Pluggable Vector Stores**: JSON remains for reproducibility and offline analysis while vector providers (Pinecone, FAISS) deliver fast ANN queries. The provider abstraction makes it trivial to add others later.
 - **OpenRouter via `openai` SDK**: Leverages a familiar client while keeping model/provider choices flexible through environment variables.
 - **Evaluator agent**: Optional scoring fosters automated QA and can power CI gates or regression dashboards.
 
 ## Setup & Execution Summary
 1. `cp .env.example .env`, set `OPENROUTER_API_KEY` and optionally adjust `CHUNK_SIZE`, `CHUNK_OVERLAP`, `RAG_TOP_K`, `RAG_VECTOR_WEIGHT`.
 2. `npm install` (dependencies: `openai`, `dotenv`, tooling: `typescript`, `tsx`, `vitest`).
-3. `npm run build:index` to build `data/index.json` **and** upsert vectors into Pinecone (requires Pinecone credentials).
+3. `npm run build:index` to build `data/index.json` **and** sync vectors into every configured provider (FAISS local index is the default, Pinecone can be added as a secondary provider when credentials exist).
 4. `npm run query -- "Your question" [--top-k=5] [--evaluate]` to run full RAG flow; outputs JSON in stdout (ANN + k-NN + lexical scores).
 5. `npm test` for validation; `npm run lint` for type checking.
 
@@ -60,7 +61,7 @@ This project builds an end-to-end Retrieval-Augmented Generation (RAG) workflow 
 - `README.md`: usage + design documentation.
 
 ## Future Considerations
-- Scale beyond Pinecone serverless by adding sharded namespaces or introducing read replicas if the corpus grows significantly.
+- Add additional vector providers (e.g., dedicated FAISS clusters, Qdrant, Weaviate) via `vectorProviders`.
 - Integrate streaming UI or API wrapper for chat interfaces.
 - Swap the TF-IDF lexical layer for BM25 or integrate rerankers to improve long-form query fidelity.
 - Optionally adopt LangChain or other orchestration frameworks if multi-hop agents or tool chains become necessary.
