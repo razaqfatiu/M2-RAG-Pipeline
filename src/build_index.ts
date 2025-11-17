@@ -4,6 +4,7 @@ import { chunkText } from './lib/chunking.js';
 import { embedTexts } from './lib/embedder.js';
 import { saveKnowledgeBase } from './lib/storage.js';
 import { chunkingConfig, openRouterConfig, paths } from './config.js';
+import { syncPineconeVectors } from './lib/pinecone.js';
 import type { ChunkRecord, KnowledgeBaseFile } from './types.js';
 
 const main = async (): Promise<void> => {
@@ -59,6 +60,17 @@ const main = async (): Promise<void> => {
 
   await saveKnowledgeBase(paths.indexFile, payload);
   console.log(`Knowledge base stored at ${paths.indexFile}`);
+
+  try {
+    const syncedCount = await syncPineconeVectors(chunkRecords);
+    if (syncedCount > 0) {
+      console.log(`Synced ${syncedCount} vectors to Pinecone index.`);
+    } else {
+      console.log('Pinecone sync skipped (missing configuration).');
+    }
+  } catch (pineconeError) {
+    console.warn('Failed to sync Pinecone index:', pineconeError);
+  }
 };
 
 main().catch((error) => {

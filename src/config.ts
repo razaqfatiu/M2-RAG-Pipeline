@@ -42,6 +42,24 @@ export const chunkingConfig = {
 export const retrievalConfig = {
   topK: toNumber(process.env.RAG_TOP_K, 5),
   vectorWeight: toWeight(process.env.RAG_VECTOR_WEIGHT, 0.65),
+  annWeight: toWeight(process.env.RAG_ANN_WEIGHT, 0.5),
+};
+
+const toOptionalNumber = (value: string | undefined): number | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+
+export const pineconeConfig = {
+  apiKey: process.env.PINECONE_API_KEY ?? '',
+  indexName: process.env.PINECONE_INDEX ?? '',
+  namespace: process.env.PINECONE_NAMESPACE ?? 'andela-faq',
+  cloud: process.env.PINECONE_CLOUD ?? 'aws',
+  region: process.env.PINECONE_REGION ?? 'us-east-1',
+  dimension: toOptionalNumber(process.env.PINECONE_DIMENSION),
 };
 
 export const openRouterConfig = {
@@ -56,5 +74,6 @@ export const openRouterConfig = {
 export const runConfig = {
   chunking: chunkingConfig,
   retrieval: retrievalConfig,
+  pinecone: pineconeConfig,
   openRouter: openRouterConfig,
 };

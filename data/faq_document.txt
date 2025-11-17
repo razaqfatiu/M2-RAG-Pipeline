@@ -104,3 +104,48 @@ Standard includes 24x5 chat, Premium adds 24x7 phone, and Elite bundles dedicate
 
 35. Where do I request billing help?
 Billing inquiries route through the Revenue Desk channel with a guaranteed four-hour initial response and shared transcript for finance alignment.
+
+36. How does Nexus handle disaster recovery testing?
+Disaster recovery playbooks are simulated monthly using region-failover drills, with recovery times benchmarked and logged for audit review.
+
+37. What developer tooling integrations exist?
+Nexus links to GitHub, GitLab, Bitbucket, and Azure DevOps, streaming pull requests, deployments, and incident timelines into workspaces.
+
+38. Can AI copilots be restricted by workspace?
+Yes, admins can define workspace-level grounding policies limiting which knowledge sources copilots may cite or summarise.
+
+39. How are admin actions audited?
+Every admin configuration change is written to immutable ledgers with actor identity, timestamp, and rollback diff references.
+
+40. What observability data feeds Nexus?
+Nexus consumes traces from OpenTelemetry, metrics from Prometheus, and logs from Elastic, correlating them with ticket states.
+
+41. Does Nexus support hardware security keys?
+All privileged roles require WebAuthn-compliant hardware keys enforced through the identity provider integration.
+
+42. Can I schedule recurring exports?
+Admins can set scheduled exports with cron-like expressions, sending encrypted bundles to S3, GCS, or Azure Blob targets.
+
+43. How fast are search indexes refreshed?
+Search indexing runs continuously with a median freshness of under 90 seconds for wiki edits and under 5 minutes for large file attachments.
+
+44. What languages do AI copilots understand?
+Copilots can interpret and summarise English, French, Spanish, German, Portuguese, and Japanese inputs with locale-aware tone.
+
+45. How are automation failures surfaced?
+Failed automations trigger PagerDuty webhooks, Slack alerts, and console banners with last known execution parameters.
+
+46. Can partners access analytics dashboards?
+Partners can be granted scoped dashboards with watermarking and IP restriction policies to prevent unauthorized redistribution.
+
+47. What is the retention policy for chat transcripts?
+Default retention is 18 months, configurable down to 30 days per workspace with legal hold overrides.
+
+48. How does Nexus handle schema migrations?
+Schema migrations run via phased rollouts with automatic diff validation and rollback toggles available in the Deployment Center.
+
+49. Are there limits on concurrent automations?
+Each tenant receives 200 concurrent automation slots, burstable to 500 with automatic queuing and backoff strategies.
+
+50. How do learning paths get assigned?
+Learning Hub admins can auto-assign curricula based on role tags, certification status, or new feature announcements.

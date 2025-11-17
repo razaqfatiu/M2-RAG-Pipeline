@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { chunkText } from '../src/lib/chunking.js';
 import { rankChunks } from '../src/lib/vectorSearch.js';
+import { parseCliArgs } from '../src/query.js';
 import type { ChunkRecord } from '../src/types.js';
 
 export const testGuide = {
@@ -23,7 +24,7 @@ export const testGuide = {
   },
   technicalChoices: {
     chunking: 'Paragraph-aware chunker with configurable char limits and overlap to preserve semantics (min 30 chunks enforced)',
-    search: 'Hybrid retrieval blending cosine similarity with a TF-IDF lexical booster for deterministic, auditable scoring',
+    search: 'Hybrid retrieval blending cosine similarity (exact k-NN + Pinecone ANN) with a TF-IDF lexical booster for deterministic, auditable scoring',
   },
 };
 
@@ -73,13 +74,35 @@ describe('hybrid retrieval', () => {
     const [first, second] = rankChunks({
       queryEmbedding,
       queryText: 'foo bar escalation',
-      chunks,
+      localChunks: chunks,
       topK: 2,
       vectorWeight: 0.4,
+      annWeight: 0.5,
     });
 
     expect(first.chunk_id).toBe('chunk-lexical');
     expect(first.lexical_score).toBeGreaterThan(second.lexical_score);
     expect(first.score).toBeGreaterThanOrEqual(second.score);
+  });
+});
+
+describe('parseCliArgs', () => {
+  it('respects top-k and evaluate flags even when wrapped in brackets', () => {
+    const options = parseCliArgs(['What', 'is', 'the', 'SLA?', '[--top-k=7]', '[--evaluate]']);
+    expect(options.question).toBe('What is the SLA?');
+    expect(options.topK).toBe(7);
+    expect(options.evaluate).toBe(true);
+  });
+
+  it('supports --top-k value syntax without equals', () => {
+    const options = parseCliArgs(['Question', '--top-k', '3', '--evaluate=false']);
+    expect(options.topK).toBe(3);
+    expect(options.evaluate).toBe(false);
+  });
+
+  it('handles --evaluate followed by boolean text', () => {
+    const options = parseCliArgs(['Question', '--evaluate', 'false', '--top-k=2']);
+    expect(options.evaluate).toBe(false);
+    expect(options.topK).toBe(2);
   });
 });

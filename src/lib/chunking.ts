@@ -146,14 +146,6 @@ export const chunkText = (
     }
     const combined = buffer.map((para) => para.text).join('\n\n');
     const tokens = combined.split(/\s+/).length;
-    // chunks.push({
-    //   id: `chunk-${++chunkIndex}`,
-    //   text: combined.trim(),
-    //   source: sourceName,
-    //   startLine: buffer[0].startLine,
-    //   endLine: buffer[buffer.length - 1].endLine,
-    //   tokenCount: tokens,
-    // });
 
     const firstPara = buffer[0];
     const lastPara = buffer[buffer.length - 1];
