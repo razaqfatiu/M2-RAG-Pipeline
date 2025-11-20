@@ -1,4 +1,6 @@
-import type { AnnRetrievalMatch, ChunkRecord, RetrievalResult } from '../types.js';
+import type { AnnRetrievalMatch, ChunkMetadata, RetrievalResult } from '../types.js';
+
+type Provider = 'faiss' | 'pinecone';
 
 const tokenize = (text: string): string[] =>
   text
@@ -13,183 +15,147 @@ const buildTermFrequency = (tokens: string[]): Record<string, number> =>
     return acc;
   }, {});
 
-const normalizeCosine = (score: number): number => {
-  const bounded = Math.max(-1, Math.min(1, score));
-  return (bounded + 1) / 2;
-};
-
-const normalizeAnnScore = (score: number): number => {
-  if (!Number.isFinite(score)) {
-    return 0;
-  }
-  return Math.max(0, Math.min(1, score));
-};
-
-export const cosineSimilarity = (a: number[], b: number[]): number => {
-  if (a.length !== b.length) {
-    throw new Error('Embedding dimensions do not match');
-  }
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    const aVal = a[i] ?? 0;
-    const bVal = b[i] ?? 0;
-    dot += aVal * bVal;
-    normA += aVal * aVal;
-    normB += bVal * bVal;
-  }
-  if (!normA || !normB) {
-    return 0;
-  }
-  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
-};
-
-interface DocInfo {
-  id: string;
-  text: string;
-  startLine: number;
-  endLine: number;
-  source?: string;
-}
-
-interface RankChunksParams {
-  queryEmbedding: number[];
-  queryText: string;
-  localChunks: ChunkRecord[];
-  annMatches?: AnnRetrievalMatch[];
-  topK: number;
+interface RankParams {
+  question: string;
+  chunks: ChunkMetadata[];
+  matches: AnnRetrievalMatch[];
   vectorWeight: number;
   annWeight: number;
+  topK: number;
 }
 
+const groupMatches = (matches: AnnRetrievalMatch[], provider: Provider) =>
+  matches.filter((match) => match.provider === provider);
+
+const toScoreMap = (matches: AnnRetrievalMatch[]) => {
+  const map = new Map<string, number>();
+  matches.forEach((match) => {
+    if (!match.id) {
+      return;
+    }
+    map.set(match.id, Math.max(map.get(match.id) ?? 0, match.score));
+  });
+  return map;
+};
+
 export const rankChunks = ({
-  queryEmbedding,
-  queryText,
-  localChunks,
-  annMatches = [],
-  topK,
+  question,
+  chunks,
+  matches,
   vectorWeight,
   annWeight,
-}: RankChunksParams): RetrievalResult[] => {
-  const docMap = new Map<string, DocInfo>();
-  localChunks.forEach((chunk) => {
-    const record: DocInfo = {
-      id: chunk.id,
-      text: chunk.text,
-      startLine: chunk.startLine,
-      endLine: chunk.endLine,
-    };
-    if (chunk.source) {
-      record.source = chunk.source;
-    }
-    docMap.set(chunk.id, record);
+  topK,
+}: RankParams): RetrievalResult[] => {
+  const docMap = new Map<string, ChunkMetadata>();
+  chunks.forEach((chunk) => {
+    docMap.set(chunk.id, chunk);
   });
 
-  annMatches.forEach((match) => {
-    const text = (match.metadata?.text as string | undefined) ?? '';
-    const startLine = Number(match.metadata?.startLine) || docMap.get(match.id)?.startLine || 0;
-    const endLine = Number(match.metadata?.endLine) || docMap.get(match.id)?.endLine || 0;
-    const source = (match.metadata?.source as string | undefined) ?? docMap.get(match.id)?.source;
-    if (text) {
-      const record: DocInfo = {
-        id: match.id,
-        text,
-        startLine,
-        endLine,
-      };
-      if (source) {
-        record.source = source;
-      }
-      docMap.set(match.id, record);
-    }
-  });
+  const faissScores = toScoreMap(groupMatches(matches, 'faiss'));
+  const pineconeScores = toScoreMap(groupMatches(matches, 'pinecone'));
 
-  const queryTokens = tokenize(queryText);
+  const queryTokens = tokenize(question);
   const queryTermFrequency = buildTermFrequency(queryTokens);
 
-  const docs = Array.from(docMap.values());
-  const preparedDocs = docs.map((doc) => {
-    const tokens = tokenize(doc.text);
-    return {
-      doc,
-      tokens,
-      termFrequency: buildTermFrequency(tokens),
-      uniqueTokens: new Set(tokens),
-    };
-  });
-
+  const lexicalScores = new Map<string, number>();
   const docFrequency = new Map<string, number>();
-  preparedDocs.forEach(({ uniqueTokens }) => {
+  chunks.forEach((chunk) => {
+    const tokens = tokenize(chunk.text);
+    const uniqueTokens = new Set(tokens);
     uniqueTokens.forEach((token) => {
       docFrequency.set(token, (docFrequency.get(token) ?? 0) + 1);
     });
   });
-  const totalDocs = preparedDocs.length || 1;
 
-  const lexicalScores = new Map<string, number>();
-  preparedDocs.forEach(({ doc, termFrequency, tokens }) => {
+  chunks.forEach((chunk) => {
+    const tokens = tokenize(chunk.text);
     let score = 0;
     const tokenLength = tokens.length || 1;
+    const termFrequency = buildTermFrequency(tokens);
     Object.entries(queryTermFrequency).forEach(([term, qFreq]) => {
       const chunkFreq = termFrequency[term];
       if (!chunkFreq) {
         return;
       }
       const docFreq = docFrequency.get(term) ?? 1;
-      const idf = Math.log(1 + totalDocs / docFreq);
+      const idf = Math.log(1 + chunks.length / docFreq);
       const tf = chunkFreq / tokenLength;
       score += qFreq * tf * idf;
     });
-    lexicalScores.set(doc.id, score);
+    lexicalScores.set(chunk.id, score);
   });
 
-  const maxLexicalScore = Math.max(...Array.from(lexicalScores.values()), 0);
+  const maxLexical = Math.max(...Array.from(lexicalScores.values()), 0);
   const lexicalNormalized = new Map<string, number>();
   lexicalScores.forEach((score, id) => {
-    const normalized = maxLexicalScore ? score / maxLexicalScore : 0;
-    lexicalNormalized.set(id, normalized);
+    lexicalNormalized.set(id, maxLexical ? score / maxLexical : 0);
   });
 
-  const localVectorScores = new Map<string, number>();
-  localChunks.forEach((chunk) => {
-    const score = cosineSimilarity(queryEmbedding, chunk.embedding);
-    localVectorScores.set(chunk.id, normalizeCosine(score));
-  });
+  const vectorProviders: Provider[] = [];
+  if (faissScores.size) {
+    vectorProviders.push('faiss');
+  }
+  if (pineconeScores.size) {
+    vectorProviders.push('pinecone');
+  }
 
-  const annVectorScores = new Map<string, number>();
-  annMatches.forEach((match) => {
-    annVectorScores.set(match.id, normalizeAnnScore(match.score));
-  });
+  let annContribution = vectorProviders.includes('pinecone') ? annWeight : 0;
+  if (!vectorProviders.includes('faiss')) {
+    annContribution = vectorProviders.length ? 1 : 0;
+  }
+  let knnContribution = vectorProviders.includes('faiss') ? 1 - annContribution : 0;
+  if (!vectorProviders.includes('pinecone')) {
+    knnContribution = vectorProviders.length ? 1 : 0;
+  }
 
-  const ids = Array.from(new Set([...lexicalNormalized.keys(), ...localVectorScores.keys(), ...annVectorScores.keys()]));
-  const annContribution = annMatches.length ? annWeight : 0;
-  const knnContribution = 1 - annContribution;
+  const ids = new Set<string>(chunks.map((chunk) => chunk.id));
+  const hasVectorMatches = vectorProviders.length > 0;
+  const effectiveVectorWeight = hasVectorMatches ? vectorWeight : 0;
+  const lexicalWeight = hasVectorMatches ? 1 - vectorWeight : 1;
 
-  const results: RetrievalResult[] = ids.map((id) => {
+  const results: RetrievalResult[] = [];
+  ids.forEach((id) => {
+    const chunk = docMap.get(id);
+    if (!chunk) {
+      return;
+    }
     const lexicalScore = lexicalNormalized.get(id) ?? 0;
-    const knnScore = localVectorScores.get(id) ?? 0;
-    const annScore = annVectorScores.get(id) ?? 0;
-    const combinedVectorScore = knnContribution * knnScore + annContribution * annScore;
-    const vectorComponent = vectorWeight * combinedVectorScore;
-    const lexicalComponent = (1 - vectorWeight) * lexicalScore;
+    const faissScore = faissScores.get(id) ?? 0;
+    const pineconeScore = pineconeScores.get(id) ?? 0;
+    const vectorComponent = effectiveVectorWeight
+      ? effectiveVectorWeight * (knnContribution * faissScore + annContribution * pineconeScore)
+      : 0;
+    const lexicalComponent = lexicalWeight * lexicalScore;
     const finalScore = vectorComponent + lexicalComponent;
-    const doc = docMap.get(id);
+    const providerBreakdown: NonNullable<RetrievalResult['provider_breakdown']> = {};
+    if (faissScores.has(id)) {
+      providerBreakdown.faiss = Number(faissScore.toFixed(4));
+    }
+    if (pineconeScores.has(id)) {
+      providerBreakdown.pinecone = Number(pineconeScore.toFixed(4));
+    }
+    if (lexicalScore) {
+      providerBreakdown.lexical = Number(lexicalScore.toFixed(4));
+    }
+
     const result: RetrievalResult = {
       chunk_id: id,
-      text: doc?.text ?? '',
+      text: chunk.text,
       score: Number(finalScore.toFixed(4)),
-      vector_score: Number(combinedVectorScore.toFixed(4)),
-      knn_vector_score: Number(knnScore.toFixed(4)),
-      ann_vector_score: Number(annScore.toFixed(4)),
+      vector_score: Number((knnContribution * faissScore + annContribution * pineconeScore).toFixed(4)),
+      knn_vector_score: Number(faissScore.toFixed(4)),
+      ann_vector_score: Number(pineconeScore.toFixed(4)),
       lexical_score: Number(lexicalScore.toFixed(4)),
-      startLine: doc?.startLine ?? 0,
-      endLine: doc?.endLine ?? 0,
+      startLine: chunk.startLine,
+      endLine: chunk.endLine,
+      source: chunk.source,
     };
-    if (doc?.source) {
-      result.source = doc.source;
+
+    if (Object.keys(providerBreakdown).length) {
+      result.provider_breakdown = providerBreakdown;
     }
-    return result;
+
+    results.push(result);
   });
 
   return results

@@ -15,9 +15,9 @@ This project builds an end-to-end Retrieval-Augmented Generation (RAG) workflow 
    - Fallback sentence/character splitting ensures coverage for small docs.
 
 3. **Embedding Pipeline (`src/build_index.ts`)**
-   - Reads FAQ, produces chunk metadata, generates embeddings via `openai` SDK pointing at OpenRouter (`src/lib/embedder.ts`).
-   - Persists structured JSON (`KnowledgeBaseFile`) with metadata and vectors using `src/lib/storage.ts`.
-   - Syncs vectors to every configured provider via `src/lib/vectorProviders.ts`. Pinecone indices are auto-provisioned (`src/lib/pinecone.ts`, `src/services/pineconeClient.ts`), while the FAISS provider stores vectors locally (`src/lib/faissStore.ts`).
+   - Reads FAQ, produces chunk metadata via the custom chunker, and saves JSON artifacts (`src/lib/storage.ts`).
+   - Uses LangChain `OpenAIEmbeddings` to encode chunks once, then feeds the documents into pluggable LangChain vector stores via `src/lib/vectorProviders.ts`.
+   - FAISS vectors are saved locally under `data/vectorstores/faiss`; Pinecone indices are auto-provisioned (see `src/services/pineconeClient.ts`) when that provider is enabled.
    - CLI command: `npm run build:index` (executed via `tsx`).
 
 4. **Hybrid Retrieval (`src/lib/vectorSearch.ts`)**
@@ -54,7 +54,7 @@ This project builds an end-to-end Retrieval-Augmented Generation (RAG) workflow 
 ## Files of Interest
 - `src/build_index.ts`: document ingestion + embedding.
 - `src/query.ts`: CLI orchestrator (retrieval + generation + optional evaluation).
-- `src/lib/chunking.ts`, `embedder.ts`, `vectorSearch.ts`, `generator.ts`, `evaluator.ts`, `storage.ts`: modular utilities.
+- `src/lib/chunking.ts`, `src/lib/vectorSearch.ts`, `src/lib/vectorProviders.ts`, `src/lib/langchainClient.ts`, `src/lib/generator.ts`, `src/lib/evaluator.ts`, `src/lib/storage.ts`: modular utilities (chunking, LangChain adapters, prompt logic).
 - `data/faq_document.txt`: source FAQ corpus.
 - `outputs/sample_queries.json`: reference outputs.
 - `.env.example`: env template.

@@ -7,10 +7,6 @@ export interface ChunkMetadata {
   tokenCount: number;
 }
 
-export interface ChunkRecord extends ChunkMetadata {
-  embedding: number[];
-}
-
 export interface KnowledgeBaseFile {
   metadata: {
     createdAt: string;
@@ -19,13 +15,13 @@ export interface KnowledgeBaseFile {
     totalChunks: number;
     embeddingModel: string;
   };
-  chunks: ChunkRecord[];
+  chunks: ChunkMetadata[];
 }
 
 export interface AnnRetrievalMatch {
   id: string;
   score: number;
-  metadata?: {
+  metadata: {
     text?: string;
     startLine?: number;
     endLine?: number;
@@ -45,6 +41,11 @@ export interface RetrievalResult {
   startLine: number;
   endLine: number;
   source?: string;
+  provider_breakdown?: {
+    faiss?: number;
+    pinecone?: number;
+    lexical?: number;
+  };
 }
 
 export interface RagResponse {

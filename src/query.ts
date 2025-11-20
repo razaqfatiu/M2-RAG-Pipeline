@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
+import { createEmbeddingsClient } from './lib/langchainClient.js';
 import { loadKnowledgeBase } from './lib/storage.js';
-import { embedSingleText } from './lib/embedder.js';
 import { rankChunks } from './lib/vectorSearch.js';
 import { generateAnswer } from './lib/generator.js';
 import { evaluateAnswer } from './lib/evaluator.js';
@@ -14,7 +14,10 @@ interface CliOptions {
   evaluate: boolean;
 }
 
-const normalizeArg = (raw: string): string => {
+const normalizeArg = (raw: string | undefined): string => {
+  if (!raw) {
+    return '';
+  }
   const trimmed = raw.trim();
   if (trimmed.startsWith('[') && trimmed.endsWith(']') && trimmed.length > 2) {
     return trimmed.slice(1, -1);
@@ -28,9 +31,11 @@ export const parseCliArgs = (args: string[]): CliOptions => {
   let evaluate = false;
 
   for (let i = 0; i < args.length; i += 1) {
-    const original = args[i];
-    if (!original) continue;
-    const arg = normalizeArg(original);
+    const originalRaw = args[i];
+    if (originalRaw === undefined) {
+      continue;
+    }
+    const arg = normalizeArg(originalRaw);
 
     if (arg.startsWith('--top-k=')) {
       const parsed = Number(arg.split('=')[1]);
@@ -91,10 +96,10 @@ export const parseCliArgs = (args: string[]): CliOptions => {
     }
 
     if (arg.startsWith('--')) {
-      throw new Error(`Unknown argument: ${original}`);
+      throw new Error(`Unknown argument: ${originalRaw}`);
     }
 
-    textParts.push(original);
+    textParts.push(originalRaw);
   }
 
   const question = textParts.join(' ').trim();
@@ -114,19 +119,20 @@ const main = async (): Promise<void> => {
     throw new Error('No index found. Run npm run build:index first.');
   }
 
-  const queryEmbedding = await embedSingleText(options.question);
-  const annMatches = await queryVectorProviders(queryEmbedding, options.topK);
+  const embeddings = createEmbeddingsClient();
+  const vectorMatches = await queryVectorProviders(options.question, options.topK, embeddings);
+
   const matches = rankChunks({
-    queryEmbedding,
-    queryText: options.question,
-    localChunks: knowledgeBase.chunks,
-    annMatches,
-    topK: options.topK,
+    question: options.question,
+    chunks: knowledgeBase.chunks,
+    matches: vectorMatches,
     vectorWeight: retrievalConfig.vectorWeight,
     annWeight: retrievalConfig.annWeight,
+    topK: options.topK,
   });
+
   if (!matches.length) {
-    throw new Error('Vector search returned no candidates.');
+    throw new Error('Retrieval returned no candidates.');
   }
 
   const answer = await generateAnswer(options.question, matches);

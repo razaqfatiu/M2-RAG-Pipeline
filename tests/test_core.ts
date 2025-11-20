@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { chunkText } from '../src/lib/chunking.js';
 import { rankChunks } from '../src/lib/vectorSearch.js';
 import { parseCliArgs } from '../src/query.js';
-import type { ChunkRecord } from '../src/types.js';
+import type { AnnRetrievalMatch, ChunkMetadata } from '../src/types.js';
 
 export const testGuide = {
   setup: [
@@ -24,7 +24,7 @@ export const testGuide = {
   },
   technicalChoices: {
     chunking: 'Paragraph-aware chunker with configurable char limits and overlap to preserve semantics (min 30 chunks enforced)',
-    search: 'Hybrid retrieval blending cosine similarity (exact k-NN + Pinecone ANN) with a TF-IDF lexical booster for deterministic, auditable scoring',
+    search: 'Hybrid retrieval blending LangChain-powered FAISS (k-NN), Pinecone ANN, and TF-IDF lexical boosts for deterministic, auditable scoring',
   },
 };
 
@@ -46,35 +46,46 @@ describe('runbook completeness', () => {
 });
 
 describe('hybrid retrieval', () => {
-  it('boosts lexical matches when embeddings tie', () => {
-    const queryEmbedding = [1, 0];
-    const baseChunk = {
+  it('boosts lexical matches when vector scores tie', () => {
+    const baseChunk: ChunkMetadata = {
+      id: '',
+      text: '',
       source: 'test',
       startLine: 1,
       endLine: 1,
+      tokenCount: 4,
     };
 
-    const chunks: ChunkRecord[] = [
+    const chunks: ChunkMetadata[] = [
       {
         ...baseChunk,
         id: 'chunk-lexical',
         text: 'foo bar capability insight',
-        tokenCount: 4,
-        embedding: [1, 0],
       },
       {
         ...baseChunk,
         id: 'chunk-generic',
         text: 'completely unrelated subject matter',
-        tokenCount: 4,
-        embedding: [1, 0],
+      },
+    ];
+
+    const matches: AnnRetrievalMatch[] = [
+      {
+        id: 'chunk-lexical',
+        score: 0.5,
+        provider: 'faiss',
+      },
+      {
+        id: 'chunk-generic',
+        score: 0.5,
+        provider: 'faiss',
       },
     ];
 
     const [first, second] = rankChunks({
-      queryEmbedding,
-      queryText: 'foo bar escalation',
-      localChunks: chunks,
+      question: 'foo bar escalation',
+      chunks,
+      matches,
       topK: 2,
       vectorWeight: 0.4,
       annWeight: 0.5,

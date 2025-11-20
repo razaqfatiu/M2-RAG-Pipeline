@@ -10,6 +10,11 @@
         "knn_vector_score": 0.9051,
         "ann_vector_score": 0.91,
         "lexical_score": 0.88,
+        "provider_breakdown": {
+          "faiss": 0.9051,
+          "pinecone": 0.91,
+          "lexical": 0.88
+        },
         "source": "faq_document.txt",
         "text": "27. How do I escalate a critical customer?\nUse the Red Account workflow inside Customer Health. It pings the sponsor, CSM lead, and exec channel while attaching the latest success plan.",
         "startLine": 123,
@@ -22,6 +27,11 @@
         "knn_vector_score": 0.8742,
         "ann_vector_score": 0.889,
         "lexical_score": 0.84,
+        "provider_breakdown": {
+          "faiss": 0.8742,
+          "pinecone": 0.889,
+          "lexical": 0.84
+        },
         "source": "faq_document.txt",
         "text": "28. What metrics define a Red Account?\nAccounts become red if renewal risk exceeds 40%, open blockers exceed three sprints, or executive sponsors disengage for two consecutive QBRs.",
         "startLine": 127,
@@ -40,6 +50,11 @@
         "knn_vector_score": 0.8999,
         "ann_vector_score": 0.9023,
         "lexical_score": 0.79,
+        "provider_breakdown": {
+          "faiss": 0.8999,
+          "pinecone": 0.9023,
+          "lexical": 0.79
+        },
         "source": "faq_document.txt",
         "text": "11. How secure is the platform?\nNexus maintains SOC 2 Type II, ISO 27001, and HIPAA attestations. Data is encrypted at rest with AES-256 and in transit with TLS 1.3.",
         "startLine": 53,
@@ -52,6 +67,11 @@
         "knn_vector_score": 0.861,
         "ann_vector_score": 0.8734,
         "lexical_score": 0.8,
+        "provider_breakdown": {
+          "faiss": 0.861,
+          "pinecone": 0.8734,
+          "lexical": 0.8
+        },
         "source": "faq_document.txt",
         "text": "12. How does Nexus handle PII?\nPII is tokenized via the Guardian microservice and masked in exports. Role-based access policies map to Okta, Azure AD, and Google Workspace.",
         "startLine": 57,
@@ -70,6 +90,11 @@
         "knn_vector_score": 0.8543,
         "ann_vector_score": 0.86,
         "lexical_score": 0.71,
+        "provider_breakdown": {
+          "faiss": 0.8543,
+          "pinecone": 0.86,
+          "lexical": 0.71
+        },
         "source": "faq_document.txt",
         "text": "7. Where can I find outage notifications?\nOutages and degraded performance events live inside the Reliability Center module, which is pinned to the top of every agent workspace.",
         "startLine": 31,
@@ -82,6 +107,11 @@
         "knn_vector_score": 0.7894,
         "ann_vector_score": 0.8026,
         "lexical_score": 0.66,
+        "provider_breakdown": {
+          "faiss": 0.7894,
+          "pinecone": 0.8026,
+          "lexical": 0.66
+        },
         "source": "faq_document.txt",
         "text": "20. How is uptime measured?\nUptime commitments track API gateway availability, ingestion lag, and UI latency. Real-time transparency is visible on status.andela.com.",
         "startLine": 79,

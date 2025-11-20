@@ -76,7 +76,7 @@ export const pineconeConfig = {
 
 export const vectorProviderConfig = {
   providers: parseProviders(process.env.VECTOR_PROVIDERS),
-  faissIndexPath: process.env.FAISS_INDEX_PATH ?? path.join(rootDir, 'data/faiss.index.json'),
+  faissIndexPath: process.env.FAISS_INDEX_PATH ?? path.join(rootDir, 'data/vectorstores/faiss'),
 };
 
 export const openRouterConfig = {
@@ -85,6 +85,7 @@ export const openRouterConfig = {
   completionModel: process.env.OPENROUTER_COMPLETION_MODEL ?? 'openrouter/auto',
   embedModel: process.env.OPENROUTER_EMBED_MODEL ?? 'text-embedding-3-large',
   evaluatorModel: process.env.OPENROUTER_EVALUATOR_MODEL,
+  siteUrl: process.env.OPENROUTER_SITE_URL,
   appName: process.env.OPENROUTER_APP_NAME,
 };
 
